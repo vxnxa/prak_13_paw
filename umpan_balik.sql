@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS umpan_balik (
+  id SERIAL PRIMARY KEY,
+  berguna BOOLEAN NOT NULL,
+  dibuat TIMESTAMPTZ NOT NULL DEFAULT now()
+);
