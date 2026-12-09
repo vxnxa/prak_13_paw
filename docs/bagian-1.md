@@ -30,3 +30,11 @@ dan memilih satu label dari daftar yang sudah ditentukan.
 - **Keluaran:** satu kategori dari daftar (Alat Ukur, Jaringan,
   Elektronika, Komputer) beserta angka keyakinan 0 sampai 1.
 
+## Soal 3 — Yang ditampilkan bila keyakinan model rendah
+
+Bila keyakinan di bawah 0,6, halaman Tambah menampilkan peringatan
+"keyakinan rendah, periksa sebelum dipakai" di samping saran, lengkap
+dengan label "Dibuat AI" dan angka keyakinannya. Saran tetap mengisi
+pilihan kategori, tetapi pilihan itu masih bisa diubah, dan alat tidak
+tersimpan sampai pengguna menekan Simpan. Jadi keyakinan rendah tidak
+pernah membuat aplikasi menyimpan kategori yang salah secara diam-diam.
