@@ -42,3 +42,9 @@ def test_teks_terlalu_pendek_422(klien):
     assert r.status_code == 422
 
 
+def test_teks_terlalu_panjang_422(klien):
+    # Batas atas untuk A=3 adalah 4000 + 100*3 = 4300 karakter.
+    r = klien.post("/ringkas", json={"teks": "x" * 4301})
+    assert r.status_code == 422
+
+
