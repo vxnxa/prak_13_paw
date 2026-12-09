@@ -18,3 +18,15 @@ perlu model. Begitu juga validasi formulir (jumlah angka 0 atau lebih,
 kondisi hanya boleh baik/rusak/perlu-servis) — aturannya sudah lengkap
 dan tidak berubah.
 
+## Soal 2 — Fitur ML: jenis tugas, masukan, keluaran
+
+Fitur saran kategori adalah **klasifikasi teks**: model menerima teks
+dan memilih satu label dari daftar yang sudah ditentukan.
+
+- **Jenis tugas:** klasifikasi teks (text classification).
+- **Masukan:** judul alat dan deskripsi singkatnya, misalnya
+  judul "Multimeter Digital", deskripsi "alat untuk mengukur tegangan
+  listrik".
+- **Keluaran:** satu kategori dari daftar (Alat Ukur, Jaringan,
+  Elektronika, Komputer) beserta angka keyakinan 0 sampai 1.
+
