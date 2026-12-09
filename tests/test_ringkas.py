@@ -17,6 +17,13 @@ TEKS_PANJANG = (
 )
 
 
+@pytest.fixture(autouse=True)
+def reset_pembatas():
+    main._pemakaian.clear()
+    yield
+    main._pemakaian.clear()
+
+
 @pytest.fixture()
 def klien():
     return TestClient(main.app)
@@ -69,3 +76,8 @@ def test_jawaban_model_tidak_valid_502(klien, monkeypatch):
     assert r.status_code == 502
 
 
+def test_pembatas_lima_per_menit(klien):
+    for _ in range(5):
+        assert klien.post("/ringkas", json={"teks": TEKS_PANJANG}).status_code == 200
+    r = klien.post("/ringkas", json={"teks": TEKS_PANJANG})
+    assert r.status_code == 429

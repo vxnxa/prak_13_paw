@@ -10,11 +10,13 @@ dengan format chat completions.
 """
 import asyncio
 import os
+import time
 from typing import Literal
 
 import httpx
+import psycopg
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, ValidationError
 
@@ -49,21 +51,26 @@ class Ringkasan(BaseModel):
 
 
 SISTEM = """Kamu meringkas pengumuman kampus untuk mahasiswa.
-Balas HANYA JSON: {"poin": [maks 3 kalimat], "kategori": salah satu dari akademik, kegiatan, beasiswa, lainnya}.
+Balas HANYA JSON. JSON harus punya tepat dua kunci: poin dan kategori.
+Kunci poin berisi daftar 1 sampai 3 kalimat. Kunci kategori berisi tepat
+satu kata dari daftar ini: akademik, kegiatan, beasiswa, lainnya.
+Contoh: {"poin": ["Pendaftaran beasiswa dibuka 1 sampai 15 Januari 2027."], "kategori": "beasiswa"}.
 Jangan menambah fakta."""
 
 
 async def tanya_llm(sistem: str, isi: str) -> str:
     """Kirim satu pertanyaan ke model lewat format chat completions."""
     headers = {"Authorization": f"Bearer {KUNCI}"} if KUNCI else {}
-    async with httpx.AsyncClient(timeout=60) as klien:
+    # trust_env=False: abaikan proxy sistem (no_proxy berisi [::1] yang
+    # tidak bisa diparse httpx); model berjalan di localhost.
+    async with httpx.AsyncClient(timeout=60, trust_env=False) as klien:
         jawaban = await klien.post(
             f"{BASE}/chat/completions",
             headers=headers,
             json={"model": MODEL, "messages": [
                 {"role": "system", "content": sistem},
                 {"role": "user", "content": isi},
-            ]},
+            ], "response_format": {"type": "json_object"}},
         )
         jawaban.raise_for_status()
         return jawaban.json()["choices"][0]["message"]["content"]
@@ -74,8 +81,48 @@ def akar():
     return {"pesan": "API Ringkas berjalan"}
 
 
+class UmpanBalikIn(BaseModel):
+    berguna: bool
+
+
+@app.post("/umpan-balik", status_code=201)
+def umpan_balik(m: UmpanBalikIn):
+    """Simpan umpan balik berguna/tidak berguna ke tabel PostgreSQL P12."""
+    # psycopg memakai DSN libpq (postgresql://...), bukan awalan dialek
+    # SQLAlchemy (postgresql+psycopg://...) dari .env.
+    dsn = os.environ.get("DATABASE_URL_UTS", "").replace(
+        "postgresql+psycopg://", "postgresql://"
+    )
+    try:
+        with psycopg.connect(dsn) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO umpan_balik (berguna) VALUES (%s)", (m.berguna,)
+                )
+    except Exception:
+        raise HTTPException(503, "Basis data umpan balik tidak tersedia.")
+    return {"tersimpan": True, "berguna": m.berguna}
+
+
+# Pembatas: 5 permintaan per menit per IP (pengayaan hands-on).
+# Menyimpan waktu permintaan per alamat IP; yang lebih tua dari
+# 60 detik dibuang sebelum dihitung.
+_pemakaian: dict[str, list[float]] = {}
+
+
+def batasi_permintaan(request: Request) -> None:
+    ip = request.client.host if request.client else "tidak-diketahui"
+    sekarang = time.time()
+    waktu = [t for t in _pemakaian.get(ip, []) if sekarang - t < 60]
+    if len(waktu) >= 5:
+        raise HTTPException(429, "Terlalu banyak permintaan. Coba lagi sebentar lagi.")
+    waktu.append(sekarang)
+    _pemakaian[ip] = waktu
+
+
 @app.post("/ringkas", response_model=Ringkasan)
-async def ringkas(m: TeksIn):
+async def ringkas(m: TeksIn, request: Request):
+    batasi_permintaan(request)
     if MODE == "tiruan":
         # Jeda buatan supaya tombol Batal bisa diuji tanpa model sungguhan.
         await asyncio.sleep(JEDA_TIRUAN)

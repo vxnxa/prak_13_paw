@@ -28,20 +28,25 @@ class SaranKategori(BaseModel):
 
 
 SISTEM_SARAN = """Kamu mengklasifikasi alat laboratorium ke satu kategori.
-Balas HANYA JSON: {"kategori": salah satu dari Alat Ukur, Jaringan, Elektronika, Komputer, "keyakinan": angka 0 sampai 1}.
+Balas HANYA JSON. JSON harus punya tepat dua kunci: kategori dan keyakinan.
+Kunci kategori berisi tepat satu dari: Alat Ukur, Jaringan, Elektronika, Komputer.
+Kunci keyakinan berisi angka 0 sampai 1.
+Contoh: {"kategori": "Alat Ukur", "keyakinan": 0.9}.
 Jangan menambah fakta."""
 
 
 async def tanya_llm(sistem: str, isi: str) -> str:
     headers = {"Authorization": f"Bearer {KUNCI}"} if KUNCI else {}
-    async with httpx.AsyncClient(timeout=60) as klien:
+    # trust_env=False: abaikan proxy sistem (no_proxy berisi [::1] yang
+    # tidak bisa diparse httpx); model berjalan di localhost.
+    async with httpx.AsyncClient(timeout=60, trust_env=False) as klien:
         jawaban = await klien.post(
             f"{BASE}/chat/completions",
             headers=headers,
             json={"model": MODEL, "messages": [
                 {"role": "system", "content": sistem},
                 {"role": "user", "content": isi},
-            ]},
+            ], "response_format": {"type": "json_object"}},
         )
         jawaban.raise_for_status()
         return jawaban.json()["choices"][0]["message"]["content"]
