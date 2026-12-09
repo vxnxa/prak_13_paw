@@ -1,0 +1,66 @@
+:root {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: #1f2328;
+  background: #f6f7f9;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.kartu {
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08);
+}
+
+.kartu a {
+  text-decoration: none;
+  color: #1f2328;
+}
+
+.aksi {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 1rem;
+}
+
+.hapus {
+  background-color: #e11d48;
+  color: #fff;
+  border: none;
+  padding: 0.6rem 0.8rem;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.kembali {
+  background-color: #3b82f6;
+  color: #fff;
+  text-decoration: none;
+  border: none;
+  padding: 0.6rem 0.8rem;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.kembali:hover {
+  background-color: #2563eb;
+}
+
+.tombol-koleksi {
+  display: inline-block;
+  text-decoration: none;
+  background: #299170;
+  color: #fff;
+  padding: 0.6rem 0.8rem;
+  border-radius: 5px;
+}
